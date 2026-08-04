@@ -23,6 +23,7 @@ import {
   assetsListRequest,
   searchRecordsRequest,
   fetchRecordRequest,
+  startInAppChatConversationRequest,
 } from './graphql'
 import { parseFilterObject } from './utils'
 
@@ -82,6 +83,22 @@ type AccountIdentityKind = 'USER' | 'VISITOR'
 type GenerateIdentityTokenOptions = {
   kind?: AccountIdentityKind,
   expiresInSeconds?: number,
+}
+
+type StartInAppChatConversationParams = {
+  // The InApp Chat app's identity id (the chat surface the conversation belongs to).
+  identityId: string,
+  // The visitor's DashX account uid (e.g. their email); resolves the conversation owner.
+  accountUid: string,
+  // Stable per-conversation key — re-starting with the same key returns the same
+  // conversation (one conversation per logical thread, e.g. per order).
+  clientIdempotencyKey: string,
+  // Optional seed (first) message. `clientMessageId` is REQUIRED when `content` is set.
+  content?: { text: string } & Record<string, any>,
+  clientMessageId?: string,
+  // Server-derived metadata envelope + issue properties (used for routing/filtering).
+  data?: Record<string, any>,
+  issueProperties?: Record<string, any>,
 }
 
 class Client {
@@ -394,6 +411,26 @@ class Client {
       algorithm: 'HS256',
       expiresIn: expiresInSeconds,
     })
+  }
+
+  // Server-only start of an InApp Chat conversation on a visitor's behalf. The
+  // browser/react SDKs open an EXISTING conversation by `id`; they no longer
+  // start one. Returns the created (or idempotently-matched) conversation.
+  async startInAppChatConversation(
+    params: StartInAppChatConversationParams
+  ): Promise<{ id: string, createdAt?: string }> {
+    const input = {
+      identityId: params.identityId,
+      accountUid: params.accountUid,
+      clientIdempotencyKey: params.clientIdempotencyKey,
+      content: params.content,
+      clientMessageId: params.clientMessageId,
+      data: params.data,
+      issueProperties: params.issueProperties,
+    }
+
+    return this.makeHttpRequest(startInAppChatConversationRequest, { input })
+      .then((response) => response?.startInAppChatConversation)
   }
 }
 
