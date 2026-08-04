@@ -199,3 +199,16 @@ export const saveStoredPreferencesRequest = `
     }
   }
 `
+
+// Server-only InApp Chat conversation start (AccountPrivateKey). The browser SDK
+// no longer starts conversations client-side; a trusted server creates one on
+// behalf of a visitor (resolved by `accountUid`) and hands the `id` to the
+// client, which then sends/fetches within it via `@dashx/browser`.
+export const startInAppChatConversationRequest = `
+  mutation StartInAppChatConversation($input: StartInAppChatConversationInput!) {
+    startInAppChatConversation(input: $input) {
+      id
+      createdAt
+    }
+  }
+`
